@@ -138,14 +138,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
   env.CEF_PATH = finalAttrs.passthru.cefPath;
 
   preBuild = ''
-    # Assert that `cef-dll-sys` and `cef-binary`'s major versions are the same
+    # Older `cef-dll-sys` bindings work with a newer libcef. Refuse bindings
+    # that expect a newer CEF major than `cef-binary` provides
     cefMajor=$(
       grep -A1 '^name = "cef-dll-sys"$' "$cargoDepsLockfile" |
         sed -nE 's/^version = "([0-9]+)\..*/\1/p'
     )
 
-    if [ "$cefMajor" != "${lib.versions.major cef-binary.version}" ]; then
-      echo "readest: Cargo.lock wants CEF major '$cefMajor', but cef-binary is ${cef-binary.version}" >&2
+    if [ "$cefMajor" -gt "${lib.versions.major cef-binary.version}" ]; then
+      echo "readest: Cargo.lock wants CEF major '$cefMajor', but cef-binary is only ${cef-binary.version}" >&2
       exit 1
     fi
 
